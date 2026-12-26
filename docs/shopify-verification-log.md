@@ -80,7 +80,7 @@ read_locations, read_inventory, write_inventory
 |---|---|
 | [customer-accounts.md](./research/customer-accounts.md) | customer accountsの仕様、セルフサービス登録では購入者を限定できないこと、事前作成顧客と初回サインインの結合 |
 | [app-proxy-signup.md](./research/app-proxy-signup.md) | App ProxyによるURL制約と派遣元別登録URLの実装、保護された顧客データ、配信方法（カスタム配布） |
-| [cart-validation-function.md](./research/cart-validation-function.md) | Cart and Checkout Validation Functionによる購入ゲート、Buy Nowでのバグと対処。**未解決の不具合（2026-10-15発見）**: ストアフロントのログイン受け渡し（`/customer_authentication/...`）がこの関数のエラーで中断され、顧客がログインできない。チェックアウトルール`member tag gate`を一時無効化すると解消することから原因は確定済み。ライブテーマでも起きるためログインゲート（PR #93）とは無関係の既存問題。対処案（空カートではエラーを返さない）は未実証 |
+| [cart-validation-function.md](./research/cart-validation-function.md) | **設計を揺るがす制約（2026-12-26発見）**: カスタムアプリに含まれるShopify FunctionsはShopify Plusプラン限定。Basicで始める方針の本プロジェクトでは購入ゲートがそのままでは成立しない。開発ストアで動作していたのは開発ストアがPlus相当だったため。選択肢（Plus契約／App Store公開アプリ化／Functionを使わない再設計）は未判断。以下は制約発覚前の検証結果。Cart and Checkout Validation Functionによる購入ゲート、Buy Nowでのバグと対処。**未解決の不具合（2026-10-15発見）**: ストアフロントのログイン受け渡し（`/customer_authentication/...`）がこの関数のエラーで中断され、顧客がログインできない。チェックアウトルール`member tag gate`を一時無効化すると解消することから原因は確定済み。ライブテーマでも起きるためログインゲート（PR #93）とは無関係の既存問題。対処案（空カートではエラーを返さない）は未実証 |
 | [client-transfer-store.md](./research/client-transfer-store.md) | 開発ストアとclient transfer storeの違い、カスタムアプリのインストールタイミング |
 | [plan-dependent-features.md](./research/plan-dependent-features.md) | プラン依存機能の判定に関する注意、Basicの同時利用言語数 |
 | [serverless-options.md](./research/serverless-options.md) | Shopify Forms / Flowによるサーバーレス構成の可否、構成A/B/Cの比較 |
@@ -104,8 +104,8 @@ read_locations, read_inventory, write_inventory
 
 | 要件 | 判定 | 根拠 |
 |---|---|---|
-| 限定販売（登録者のみ購入） | 可 | [cart-validation-function.md](./research/cart-validation-function.md) |
-| 卒業による購入可否の切替 | 可 | タグ操作。購入可のまま残す運用も可能 |
+| 限定販売（登録者のみ購入） | **判定取り消し（2026-12-26）** | カスタムアプリのShopify FunctionsはPlus限定。Basicでは動かない。[cart-validation-function.md](./research/cart-validation-function.md) の「プラン制限」参照 |
+| 卒業による購入可否の切替 | **判定取り消し（2026-12-26）** | 上記と同じ理由。購入ゲートが成立しなければタグ操作も購入可否に効かない |
 | 派遣元ごとの登録URL | 可 | [app-proxy-signup.md](./research/app-proxy-signup.md) |
 | 素の `/signup` を塞ぐ | 可 | 同上 |
 | 管理画面から派遣元を追加 | 可 | [metaobjects.md](./research/metaobjects.md) |
