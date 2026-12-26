@@ -27,6 +27,20 @@ client transfer store には「組織内にある間は custom app と draft app
 
 必要なのは Partner アカウントと、組織内でストアを作成・移管する権限。
 
+### ストア作成にはパスキーまたは2段階認証が要る（2026-12-27 判明）
+
+「ストアを作成」を押した時点で `accounts.shopify.com` へリダイレクトされ、**ステップアップ認証**（パスキーまたは2段階認証）を求められる。通常のログインセッションだけでは作成を完了できない。
+
+認証を通さずに放置すると Dev Dashboard 側のセッションも落ち、`A secure sign-in method is required` の画面になる。**フォームに入力した内容は失われるので、認証後に最初から入力し直すことになる。**
+
+同じ制約はCLIにも出る。`shopify store list --organization-id 231816619` は次のエラーで失敗する。
+
+```
+GraphQL Error (Code: 401): [TFA] Unauthorized Access. This store requires two-factor authentication.
+```
+
+**この認証は人間が手元の端末で行う必要がある。** 自動化ツールやエージェントからは通せない。ストアの作成・削除・CLI認証を伴う作業は、先に人間がブラウザでパスキー認証を済ませてから着手する。
+
 ### Shopify Plus のチェックボックス
 
 「No charges apply」と書かれているとおり無料だが、**チェックしない**。
@@ -63,7 +77,7 @@ client transfer store には「組織内にある間は custom app と draft app
 
 2026-12-26時点で `patto-okome-delivery.myshopify.com` は未使用（HTTPで叩くと404。実在するストアは `/password` へ302を返す）。
 
-表示名は後から変更できるが、ドメイン側のサフィックスは消せないため、表示名とドメインを完全一致させることはできない。顧客に見せる URL は独自ドメイン前提になる。
+顧客に見せる URL は独自ドメイン前提になる（#112）。
 
 ## client transfer store とカスタムアプリのインストールタイミング
 
