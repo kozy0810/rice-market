@@ -65,8 +65,11 @@ GraphQL Error (Code: 401): [TFA] Unauthorized Access. This store requires two-fa
 |---|---|---|
 | 1回目（2026-10-18） | `rice-rakuraku-delivery` | `rice-rakuraku-delivery-kvg4gdjj.myshopify.com` |
 | 2回目（2026-12-27） | `patto-okome-delivery` | `patto-okome-delivery-4w0ryf8t.myshopify.com` |
+| 3回目（2026-12-27） | `patto-okome-delivery` | `patto-okome-delivery-fagiq8ei.myshopify.com` |
 
-2回目の `patto-okome-delivery.myshopify.com` は、作成前も作成後も**未使用**（HTTPで404。実在するストアは `/password` へ302を返す）。空いている名前を指定してもサフィックスが付いた。
+`patto-okome-delivery.myshopify.com` は2回目・3回目の作成の前後いずれでも**未使用のまま**（HTTPで404。実在するストアは `/password` へ302を返す）。空いている名前を指定してもサフィックスが付く。
+
+**3回とも同じ結果になったため、作り直しでサフィックスを避けられないことは確定とみなす。**
 
 **したがって、作り直してもサフィックスのないドメインは得られない。** 「希望の名前が取得済みだったから」ではなく、client transfer store の作成時には常に付与されると考えるべき（client transfer store 以外でも起きるかは未確認。Devストア `rice-market-dev.myshopify.com` にはサフィックスが付いていない一方、`my-dev-store-wz2b8qfq.myshopify.com` には付いている）。
 
