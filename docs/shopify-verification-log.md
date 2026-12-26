@@ -4,22 +4,49 @@
 
 対象要件は `docs/human/requirements.md`。個別の調査結果は `docs/research/` 配下にトピックごとに分けてある。**Shopifyの仕様について不明点があれば、まずこのページの一覧から該当する研究ファイルを確認する。**
 
-## 本番ストア（client transfer store、2026-10-18 作成）
+## 本番ストア（client transfer store、2026-12-27 作り直し）
 
 | 項目 | 値 |
 |---|---|
-| ドメイン | `rice-rakuraku-delivery-kvg4gdjj.myshopify.com` |
-| 管理画面 | https://admin.shopify.com/store/rice-rakuraku-delivery-kvg4gdjj |
+| ドメイン | `patto-okome-delivery-fagiq8ei.myshopify.com` |
+| 管理画面 | https://admin.shopify.com/store/patto-okome-delivery-fagiq8ei |
+| ストアID | `85738848482` |
+| 表示名 | `パッとお米配達`（2026-12-27 設定） |
+| ストアフロントパスワード | `meemow` |
+| ライブテーマ | `patto-okome-delivery-storefront`（`#155750236356`、2026-12-27 公開） |
 | 種別 | client transfer store（Dev Dashboard > Stores から作成） |
 | 機能セット | **Advanced相当**（Shopify Plusオプションは有効にしていない） |
 | 移管先 | 友人（移管は #19、移管時にクライアント側がプランを選ぶ） |
 
-**ドメインにランダムサフィックス `-kvg4gdjj` が付いている。** 希望した `rice-rakuraku-delivery` が取得済みだったため、Shopifyが自動で付与した。**myshopifyドメインは作成後に変更できない。** 表示名は変更できるが、ドメイン側のサフィックスは消せないため、表示名とドメインを完全一致させることは不可能。
+**サービス名変更（お米楽々配達 → パッとお米配達）にあわせて作り直した。** 旧ストア `rice-rakuraku-delivery-kvg4gdjj.myshopify.com`（2026-10-18 作成）は削除予定。
+
+**ドメインのランダムサフィックス `-fagiq8ei` は作り直しでは消せない。** client transfer store は作成時に必ずサフィックスが付く（3回の作成で確認済み）。外す手段は管理画面からのドメイン変更のみで、これは **#116** に切り出した。詳細と出典は [client-transfer-store.md](./research/client-transfer-store.md) の「サフィックスは作成時に必ず付く」を参照。
 
 この制約から次が決まる。
 
 - 顧客に見せるURLは独自ドメイン前提になる（#112）。会員登録URLを派遣元に配る以上、ランダム文字列入りのドメインは実用に耐えない
 - カスタムアプリのインストールリンクはこのドメインに対して生成する（#18 → #20）
+
+### 2026-12-27 に実施済みの構築（#11）
+
+- ストア表示名を `パッとお米配達` に設定
+- テーマを `patto-okome-delivery-storefront` として push し、ライブに公開
+- 新サービス名のロゴと favicon を Files にアップロードし、`config/settings_data.json` の参照を更新
+- ストアフロント（パスワード突破後）で次を実機確認
+  - `<title>` と `og:site_name` が `パッとお米配達`
+  - ヘッダーに新ロゴ（`logo-patto-okome-delivery.png`）が描画される
+  - `<main class="login-gate" data-template="login-gate">` が出てログインゲートが効いている
+  - 商品リンク（`/products/`）が1件も露出していない
+
+push の検証（ローカルと pull の突き合わせ）で分かった差分は次の2種類のみ。いずれも想定内。
+
+- Shopify が JSON テンプレートに空の `settings: {}` を補完する（4ファイル。内容差なし）
+- Shopify Forms のアプリブロックが落ちる（`page.json`・`page.sakura-signup.json`・`page.Forms - himawari-signup.json`）。Forms アプリが新ストアに未インストールのため。#107 の作業範囲
+
+### 未対応（#106 で拾う）
+
+- **タイムゾーンが `(GMT-05:00) 東部標準時（アメリカ）` のまま。** JP ストアなので東京に直す必要がある
+- **ストアフロントの既定言語が英語**（`<html lang="en">`）。日本語に直す必要がある
 
 **Devストアと混同しないよう注意する。** Devストアは `rice-market-dev.myshopify.com`（表示名 `dev-rice-rakuraku-delivery`）、本番は `rice-rakuraku-delivery-kvg4gdjj.myshopify.com`。表示名がどちらも `rice-rakuraku-delivery` 系になるため、**管理画面の表示名だけで見分けてはいけない。ドメインで判断する。**
 
@@ -80,7 +107,7 @@ read_locations, read_inventory, write_inventory
 |---|---|
 | [customer-accounts.md](./research/customer-accounts.md) | customer accountsの仕様、セルフサービス登録では購入者を限定できないこと、事前作成顧客と初回サインインの結合 |
 | [app-proxy-signup.md](./research/app-proxy-signup.md) | App ProxyによるURL制約と派遣元別登録URLの実装、保護された顧客データ、配信方法（カスタム配布） |
-| [cart-validation-function.md](./research/cart-validation-function.md) | Cart and Checkout Validation Functionによる購入ゲート、Buy Nowでのバグと対処。**未解決の不具合（2026-10-15発見）**: ストアフロントのログイン受け渡し（`/customer_authentication/...`）がこの関数のエラーで中断され、顧客がログインできない。チェックアウトルール`member tag gate`を一時無効化すると解消することから原因は確定済み。ライブテーマでも起きるためログインゲート（PR #93）とは無関係の既存問題。対処案（空カートではエラーを返さない）は未実証 |
+| [cart-validation-function.md](./research/cart-validation-function.md) | **設計を揺るがす制約（2026-12-26発見）**: カスタムアプリに含まれるShopify FunctionsはShopify Plusプラン限定。Basicで始める方針の本プロジェクトでは購入ゲートがそのままでは成立しない。開発ストアで動作していたのは開発ストアがPlus相当だったため。選択肢（Plus契約／App Store公開アプリ化／Functionを使わない再設計）は未判断。以下は制約発覚前の検証結果。Cart and Checkout Validation Functionによる購入ゲート、Buy Nowでのバグと対処。**未解決の不具合（2026-10-15発見）**: ストアフロントのログイン受け渡し（`/customer_authentication/...`）がこの関数のエラーで中断され、顧客がログインできない。チェックアウトルール`member tag gate`を一時無効化すると解消することから原因は確定済み。ライブテーマでも起きるためログインゲート（PR #93）とは無関係の既存問題。対処案（空カートではエラーを返さない）は未実証 |
 | [client-transfer-store.md](./research/client-transfer-store.md) | 開発ストアとclient transfer storeの違い、カスタムアプリのインストールタイミング |
 | [plan-dependent-features.md](./research/plan-dependent-features.md) | プラン依存機能の判定に関する注意、Basicの同時利用言語数 |
 | [serverless-options.md](./research/serverless-options.md) | Shopify Forms / Flowによるサーバーレス構成の可否、構成A/B/Cの比較 |
@@ -104,8 +131,8 @@ read_locations, read_inventory, write_inventory
 
 | 要件 | 判定 | 根拠 |
 |---|---|---|
-| 限定販売（登録者のみ購入） | 可 | [cart-validation-function.md](./research/cart-validation-function.md) |
-| 卒業による購入可否の切替 | 可 | タグ操作。購入可のまま残す運用も可能 |
+| 限定販売（登録者のみ購入） | **判定取り消し（2026-12-26）** | カスタムアプリのShopify FunctionsはPlus限定。Basicでは動かない。[cart-validation-function.md](./research/cart-validation-function.md) の「プラン制限」参照 |
+| 卒業による購入可否の切替 | **判定取り消し（2026-12-26）** | 上記と同じ理由。購入ゲートが成立しなければタグ操作も購入可否に効かない |
 | 派遣元ごとの登録URL | 可 | [app-proxy-signup.md](./research/app-proxy-signup.md) |
 | 素の `/signup` を塞ぐ | 可 | 同上 |
 | 管理画面から派遣元を追加 | 可 | [metaobjects.md](./research/metaobjects.md) |

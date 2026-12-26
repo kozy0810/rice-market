@@ -9,7 +9,7 @@ Shopify Functions の Cart and Checkout Validation Function API は、チェッ�
 確認できた事実:
 
 - 1ストアあたり最大25個のバリデーション関数を有効化できる
-- ドキュメント上、プランによる制限の記述は見当たらない（Plus限定とは書かれていない）
+- ~~ドキュメント上、プランによる制限の記述は見当たらない（Plus限定とは書かれていない）~~ → **誤り。2026-12-26に訂正。下記「プラン制限（2026-12-26 確認）」を参照**
 - ユースケースとして「トークンゲーティング」が明示されている
 - Functions の入力オブジェクトには `cart.buyerIdentity.customer.hasAnyTag(tags: "...")` が存在し、**顧客タグを参照できる**
 
@@ -18,6 +18,90 @@ Shopify Functions の Cart and Checkout Validation Function API は、チェッ�
 これが意味すること: App Proxy 上の自作登録フォームで顧客に `org:A` のようなタグを付けておき、バリデーション関数で「所定のタグを持たない顧客のチェックアウトを拒否する」とすれば、限定販売と卒業判定の両方を購入時点で強制できる。卒業処理はタグの付け替えだけで済む。
 
 これはコードを書いてデプロイする作業であり、「納品先にエンジニアが一人もいない」という前提を救うものではない点に注意（[serverless-options.md](./serverless-options.md) 参照）。
+
+## プラン制限（2026-12-26 確認）— 設計を揺るがす制約
+
+**カスタムアプリに含まれる Shopify Functions は、Shopify Plus プランのストアでしか使えない。** 本プロジェクトの購入ゲート（`extensions/org-tag-gate`）はカスタムアプリの Function であり、Basic プランでは動かない。
+
+公式ドキュメントの記述（すべての Function API バージョンのページに共通で掲載されている）:
+
+> **All plans**: Except as noted in individual API pages, stores on any plan can use public apps that are distributed through the Shopify App Store and contain functions.
+>
+> **Shopify Plus**: Only stores on a Shopify Plus plan can use custom apps that contain Shopify Function APIs.
+
+出典: https://shopify.dev/docs/api/functions （「API availability」節。https://shopify.dev/docs/apps/build/functions の冒頭にも同じ注意書きがある）
+
+### なぜ開発ストアでは動いてしまったのか
+
+開発ストアは Plus 相当の機能セットを持つため、カスタムアプリの Function が動作する。関連する Pickup Point Delivery Option Generator API のページには、開発ストアが例外であることが明示されている。
+
+> Only custom apps installed on either development stores or stores on the Shopify Plus plan have access to the Pickup Point Delivery Option Generator API. Public apps in the Shopify App Store and custom apps built for stores on non-Plus plans don't have access.
+
+出典: https://shopify.dev/docs/apps/build/checkout/delivery-shipping/delivery-methods/generate-pickup-points
+
+つまり、この文書の「実証: 購入ゲートの動作確認」で確認した内容は**開発ストアで動いたという事実に留まり、Basic プランで動く証拠にはならない**。[plan-dependent-features.md](./plan-dependent-features.md) が警告していた罠にそのまま該当する。
+
+### client transfer store でも解決しない
+
+本番の client transfer store は **Advanced 相当**であって Plus ではない。したがって本番ストアでも同じ制限がかかる。
+
+### 影響範囲は購入ゲートのみ（2026-12-26 確認）
+
+カスタムアプリ `apps/shopify-app/` が持つ拡張機能のうち、この制限を受けるのは Function である `org-tag-gate` だけ。
+
+| 拡張機能 | 種別 | プラン制限 |
+|---|---|---|
+| `extensions/org-tag-gate` | Shopify Function（`cart.validations.generate.run`） | **Plus限定。Basicでは動かない** |
+| `extensions/royalty-dashboard` | App Home UI Extension | Functionではない。プラン制限の記述なし |
+| `extensions/self-graduation` | Customer Account UI Extension | Functionではない。プラン制限の記述なし |
+| 派遣元別の登録URL（App Proxy） | App Proxy | Functionではない。プラン制限の記述なし |
+
+Customer Account UI Extension・App Home UI Extension のドキュメントには、Functions のような Plus 限定の注意書きが掲載されていない（2026-12-26 時点で確認）。したがって**作り直しが必要なのは購入ゲート1点**であり、アプリ全体ではない。
+
+### 失敗の仕方が危険（フェイルオープン）
+
+Basic プランで起きるのは「インストール時にエラーになる」ではなく「**ゲートが単に動かない**」。さらに Cart Validation Function は既定で `blockOnFailure` が false であり、
+
+> If a run fails, for example because of an exception or a timeout, checkout continues without the validation by default. To block checkout when a run fails, set `blockOnFailure` to `true`.
+
+出典: https://shopify.dev/docs/api/functions/2026-10/cart-and-checkout-validation
+
+つまり**ゲートはフェイルオープンする**。未解決のまま本番公開すると、会員でない顧客が購入できてしまい、どこにもエラーが出ない。単なる制約ではなく公開ブロッカーとして扱う。
+
+### 取りうる選択肢（要判断）
+
+**1. Shopify Plus にする — 実質不可**
+
+#11 のとおり**移管時にプランを選ぶのはクライアント側**であり、友人の個人事業規模の米販売に Plus の価格帯を負担してもらうことになる。「コストを可能な限り低く抑える」という前提と相容れない。選択肢として残さない。
+
+**2. App Store の公開アプリとして配布する — 可能だがアプリ分割が必要**
+
+公開アプリ（public distribution）であればプラン制限を受けない。App Store の「限定公開（limited visibility）」にすれば検索・カテゴリに出ないため、1ストア向けでも体裁は保てる。
+
+> Merchants can install both fully visible and limited visibility apps from an app listing page that uses a Shopify App Store URL.
+
+出典: https://shopify.dev/docs/apps/launch/distribution/visibility
+
+ただし次の難点がある。
+
+- **public distribution は "Approval required: Yes"**。限定公開でも App Store の審査を通す必要がある（出典: https://shopify.dev/docs/apps/launch/distribution ）
+- **App Home UI Extension はカスタム配布でしか使えない。**
+  > Building with App Home UI extensions: You can use only custom distribution.
+
+  出典: 同上。したがって、ロイヤリティ画面（`royalty-dashboard`）と購入ゲートを**同じアプリに同居させられない**。公開アプリ（ゲート用）とカスタムアプリ（ロイヤリティ画面用）の2本立てになる
+- 配布方法はあとから変更できない（"You can't change the method after you select it."）。現在のカスタムアプリを公開アプリに切り替えることはできず、新規作成になる
+- 納品先にエンジニアがいない前提で、審査を伴う公開アプリを保守し続けることになる
+
+**3. Function を使わない購入ゲートに設計し直す — Basicで確実に動く唯一の案**
+
+サーバーを持たない制約（`AGENTS.md`）の中で組める手段の候補（いずれも未検証・推論）。
+
+- テーマ側で `customer.tags` を見てカート追加・チェックアウト導線を出さない。ただし `/cart/add` の直接POSTや `/checkout` の直打ちは防げないため、抑止力止まり
+- Shopify Flow で「注文作成時に `member` タグがなければ自動キャンセル」。事前阻止ではなく事後取り消しになるが、Flow は Basic で使え、既にキャンセル系Flowの実績がある（[unpaid-order-auto-cancel.md](../specs/unpaid-order-auto-cancel.md)）
+
+この2つの併用が現実解と思われるが、**「購入を止める」から「購入後に取り消す」への要件変更**を含むため、事業判断が必要。
+
+この判断が決まるまで、購入ゲートに依存する設計（卒業・転籍のタグ運用を含む）は本番で成立するか未確定。Issue #18・#20（本番へのアプリ投入）はこの判断待ち。
 
 ## 実証: 購入ゲートの動作確認
 
