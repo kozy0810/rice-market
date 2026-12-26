@@ -11,9 +11,9 @@
   "current": "Dawn",
   "presets": {
     "Dawn": {
-      "logo": "shopify://shop_images/icon-trimmed.png",
+      "logo": "shopify://shop_images/logo-patto-okome-delivery.png",
       "logo_width": 110,
-      "favicon": "shopify://shop_images/favicon-transparent.png",
+      "favicon": "shopify://shop_images/favicon-okome-rakuraku-haitatsu.png",
       "customer_account_menu": "customer-account-main-menu",
       "color_schemes": {
         "scheme-1": {

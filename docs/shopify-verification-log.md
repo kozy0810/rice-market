@@ -4,24 +4,49 @@
 
 対象要件は `docs/human/requirements.md`。個別の調査結果は `docs/research/` 配下にトピックごとに分けてある。**Shopifyの仕様について不明点があれば、まずこのページの一覧から該当する研究ファイルを確認する。**
 
-## 本番ストア（client transfer store、2026-10-18 作成）
+## 本番ストア（client transfer store、2026-12-27 作り直し）
 
 | 項目 | 値 |
 |---|---|
-| ドメイン | `rice-rakuraku-delivery-kvg4gdjj.myshopify.com` |
-| 管理画面 | https://admin.shopify.com/store/rice-rakuraku-delivery-kvg4gdjj |
+| ドメイン | `patto-okome-delivery-fagiq8ei.myshopify.com` |
+| 管理画面 | https://admin.shopify.com/store/patto-okome-delivery-fagiq8ei |
+| ストアID | `85738848482` |
+| 表示名 | `パッとお米配達`（2026-12-27 設定） |
+| ストアフロントパスワード | `meemow` |
+| ライブテーマ | `patto-okome-delivery-storefront`（`#155750236356`、2026-12-27 公開） |
 | 種別 | client transfer store（Dev Dashboard > Stores から作成） |
 | 機能セット | **Advanced相当**（Shopify Plusオプションは有効にしていない） |
 | 移管先 | 友人（移管は #19、移管時にクライアント側がプランを選ぶ） |
 
-**ドメインにランダムサフィックス `-kvg4gdjj` が付いている。** 希望した `rice-rakuraku-delivery` が取得済みだったため、Shopifyが自動で付与した。
+**サービス名変更（お米楽々配達 → パッとお米配達）にあわせて作り直した。** 旧ストア `rice-rakuraku-delivery-kvg4gdjj.myshopify.com`（2026-10-18 作成）は削除予定。
 
-**訂正（2026-12-26）**: 当初「myshopifyドメインは作成後に変更できない」と記録していたが**誤り**。Shopifyヘルプセンターによれば**1回だけ変更できる**。詳細は [client-transfer-store.md](./research/client-transfer-store.md) の「myshopifyドメインは1回だけ変更できる（2026-12-26 訂正）」を参照。
+**ドメインのランダムサフィックス `-fagiq8ei` は作り直しでは消せない。** client transfer store は作成時に必ずサフィックスが付く（3回の作成で確認済み）。外す手段は管理画面からのドメイン変更のみで、これは **#116** に切り出した。詳細と出典は [client-transfer-store.md](./research/client-transfer-store.md) の「サフィックスは作成時に必ず付く」を参照。
 
 この制約から次が決まる。
 
 - 顧客に見せるURLは独自ドメイン前提になる（#112）。会員登録URLを派遣元に配る以上、ランダム文字列入りのドメインは実用に耐えない
 - カスタムアプリのインストールリンクはこのドメインに対して生成する（#18 → #20）
+
+### 2026-12-27 に実施済みの構築（#11）
+
+- ストア表示名を `パッとお米配達` に設定
+- テーマを `patto-okome-delivery-storefront` として push し、ライブに公開
+- 新サービス名のロゴと favicon を Files にアップロードし、`config/settings_data.json` の参照を更新
+- ストアフロント（パスワード突破後）で次を実機確認
+  - `<title>` と `og:site_name` が `パッとお米配達`
+  - ヘッダーに新ロゴ（`logo-patto-okome-delivery.png`）が描画される
+  - `<main class="login-gate" data-template="login-gate">` が出てログインゲートが効いている
+  - 商品リンク（`/products/`）が1件も露出していない
+
+push の検証（ローカルと pull の突き合わせ）で分かった差分は次の2種類のみ。いずれも想定内。
+
+- Shopify が JSON テンプレートに空の `settings: {}` を補完する（4ファイル。内容差なし）
+- Shopify Forms のアプリブロックが落ちる（`page.json`・`page.sakura-signup.json`・`page.Forms - himawari-signup.json`）。Forms アプリが新ストアに未インストールのため。#107 の作業範囲
+
+### 未対応（#106 で拾う）
+
+- **タイムゾーンが `(GMT-05:00) 東部標準時（アメリカ）` のまま。** JP ストアなので東京に直す必要がある
+- **ストアフロントの既定言語が英語**（`<html lang="en">`）。日本語に直す必要がある
 
 **Devストアと混同しないよう注意する。** Devストアは `rice-market-dev.myshopify.com`（表示名 `dev-rice-rakuraku-delivery`）、本番は `rice-rakuraku-delivery-kvg4gdjj.myshopify.com`。表示名がどちらも `rice-rakuraku-delivery` 系になるため、**管理画面の表示名だけで見分けてはいけない。ドメインで判断する。**
 
