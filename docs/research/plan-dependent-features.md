@@ -20,6 +20,32 @@
 
 詳細と出典は [cart-validation-function.md](./cart-validation-function.md) の「プラン制限（2026-12-26 確認）」を参照。
 
+## Basicプランでの可否一覧（2026-12-27 全件を公式ドキュメントで再確認）
+
+購入ゲートの誤判定を受けて、プラン依存の可能性がある項目を公式ドキュメントで洗い直した。**制限の軸は「誰が持ち込む機能か」の1本。**
+
+| 対象 | Basic で | 根拠 |
+|---|---|---|
+| **カスタムアプリの Shopify Functions** | **使えない（Plus のみ）** | https://shopify.dev/docs/api/functions の「API availability」。全API版のページ冒頭に同じ注意書き |
+| App Store 公開アプリの Shopify Functions | 使える | 同上 |
+| カスタムアプリ自体 | 使える | https://help.shopify.com/en/manual/apps/app-types/custom-apps 。プラン要件の記述なし |
+| 保護された顧客データ Level 2 | 使える | プラン依存なのは「ストアの管理画面で作成した」カスタムアプリのみ。本アプリは Dev Dashboard 作成のため非該当（[app-proxy-signup.md](./app-proxy-signup.md) の表、および https://shopify.dev/docs/apps/launch/protected-customer-data ） |
+| Shopify Flow（組み込みアクション） | 使える | https://help.shopify.com/en/manual/shopify-flow 「Shopify Flow is a free app available on the Basic, Grow, Advanced, and Plus plans.」 |
+| Flow の Send HTTP Request | **使えない（Grow 以上）** | 同上。本プロジェクトでは未使用 |
+| Flow の「カスタムパートナーアプリが作ったタスク」 | **使えない（Plus のみ）** | 同上。本プロジェクトでは未使用 |
+| Customer Account UI Extension | 制限の記述なし | https://shopify.dev/docs/api/customer-account-ui-extensions/latest に Requirements・Availability いずれも無し |
+| App Home UI Extension | 制限の記述なし | https://shopify.dev/docs/api/app-home-ui-extension/latest 。ただし**カスタム配布専用**（プランではなく配布方法の制約） |
+| App Proxy | 制限の記述なし | — |
+| 同時利用言語 20 まで | 使える | 下記 |
+
+### 「記述なし」をどう扱うか
+
+下2つ（UI Extension 系）は**制限が書かれていないことを根拠にしている**。購入ゲートで同じ論法を使って間違えたので、扱いに注意が要る。
+
+ただし今回の再確認で、**Shopify は制限があるときは明示的に書く**ことが複数例で確認できた（Functions の全ページバナー、Pickup Point API の Requirements、Payment Customization の "Plan and geographical restrictions apply"、Flow の Send HTTP Request、Level 2 PII）。前回の誤りは「バナーがあるのに見落とした」ことであり、今回は「バナーが置かれる場所を確認して無かった」。
+
+**それでも証明ではない。** Basic 相当のストアを用意できない以上、これ以上は詰められない。移管後にクライアントが Basic を選んだ時点で実地確認すること。
+
 ## Basic の同時利用言語数は20言語（確認済み）
 
 Shopify ヘルプセンターの記述。
