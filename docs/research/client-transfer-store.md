@@ -20,7 +20,7 @@ client transfer store には「組織内にある間は custom app と draft app
 1. [Dev Dashboard](https://dev.shopify.com/dashboard/) にログインする（このプロジェクトの組織は `kozy` / `231816619`）
 2. 左サイドバーの **Stores** を開く
 3. **Create store** → **Client transfer store** を選ぶ
-4. ストア名を入力する。**これが `myshopify.com` のURLになり、作成後は変更できない**
+4. ストア名を入力する。**これが `myshopify.com` のURLになる**（作成後に1回だけ変更できる。下記「myshopifyドメインは1回だけ変更できる」を参照）
 5. ストアの国・地域を選ぶ（JP）
 6. 「Are you building a Shopify Plus store for your client?」のチェックボックスが表示される。**チェックしない**（下記）
 7. **Create store**
@@ -39,7 +39,29 @@ client transfer store には「組織内にある間は custom app と draft app
 
 ### ストア名が取得済みだった場合、ランダムサフィックスが付く
 
-希望した `rice-rakuraku-delivery` は取得済みで、実際に作成されたドメインは **`rice-rakuraku-delivery-kvg4gdjj.myshopify.com`** になった。Shopify が自動でサフィックスを付与する。**作成後にドメインは変更できない。**
+希望した `rice-rakuraku-delivery` は取得済みで、実際に作成されたドメインは **`rice-rakuraku-delivery-kvg4gdjj.myshopify.com`** になった。Shopify が自動でサフィックスを付与する。
+
+## myshopifyドメインは1回だけ変更できる（2026-12-26 訂正）
+
+**当初このファイルと検証ログに「作成後にドメインは変更できない」と書いていたが誤り。** Shopifyヘルプセンターの記述は次のとおり。
+
+> Most stores can choose a new `myshopify.com` domain name only 1 time.
+>
+> If your store is a dev store, then you can't choose a new `myshopify.com` domain name.
+>
+> Your original `myshopify.com` domain remains your store's permanent identifier, even after you choose a new `myshopify.com` domain name or set a custom domain as your primary domain.
+
+出典: https://help.shopify.com/en/manual/intro-to-shopify/initial-setup/setup-business-settings
+
+手順は 設定 > ドメイン で、myshopifyドメインの行の鉛筆アイコンから変更する。
+
+押さえておくべき点。
+
+- **変更できるのは1回だけ。** 使い切ると二度と変えられない
+- **Devストアは変更できない。** client transfer store が「dev store」扱いになるかは**未確認**。実際に管理画面の 設定 > ドメイン を開いて変更できるかどうかを確かめる必要がある
+- **元のドメインは恒久的な識別子として残る。** `rice-rakuraku-delivery-kvg4gdjj` は変更後も内部的に残り続ける
+
+2026-12-26時点で `patto-okome-delivery.myshopify.com` は未使用（HTTPで叩くと404。実在するストアは `/password` へ302を返す）。
 
 表示名は後から変更できるが、ドメイン側のサフィックスは消せないため、表示名とドメインを完全一致させることはできない。顧客に見せる URL は独自ドメイン前提になる。
 
