@@ -55,6 +55,33 @@ GraphQL Error (Code: 401): [TFA] Unauthorized Access. This store requires two-fa
 
 希望した `rice-rakuraku-delivery` は取得済みで、実際に作成されたドメインは **`rice-rakuraku-delivery-kvg4gdjj.myshopify.com`** になった。Shopify が自動でサフィックスを付与する。
 
+**訂正（2026-12-27）**: 「取得済みだったからサフィックスが付いた」という解釈は**誤り**だった。下記「サフィックスは作成時に必ず付く」を参照。
+
+## サフィックスは作成時に必ず付く（2026-12-27 実証）
+
+サービス名変更にあわせてストアを作り直した際、未使用のストア名を指定したにもかかわらず**再びサフィックスが付いた**。
+
+| 回 | 入力したストア名 | 実際のドメイン |
+|---|---|---|
+| 1回目（2026-10-18） | `rice-rakuraku-delivery` | `rice-rakuraku-delivery-kvg4gdjj.myshopify.com` |
+| 2回目（2026-12-27） | `patto-okome-delivery` | `patto-okome-delivery-4w0ryf8t.myshopify.com` |
+
+2回目の `patto-okome-delivery.myshopify.com` は、作成前も作成後も**未使用**（HTTPで404。実在するストアは `/password` へ302を返す）。空いている名前を指定してもサフィックスが付いた。
+
+**したがって、作り直してもサフィックスのないドメインは得られない。** 「希望の名前が取得済みだったから」ではなく、client transfer store の作成時には常に付与されると考えるべき（client transfer store 以外でも起きるかは未確認。Devストア `rice-market-dev.myshopify.com` にはサフィックスが付いていない一方、`my-dev-store-wz2b8qfq.myshopify.com` には付いている）。
+
+### サフィックスを外す唯一の手段は「1回だけの変更」
+
+公式ドキュメントは client transfer store について明示している。
+
+> After you create the store, you can choose a new `myshopify.com` domain name one time.
+
+出典: https://shopify.dev/docs/apps/build/stores/client-transfer-stores
+
+**client transfer store は「1回だけの変更」の対象になる。** 「Devストアは変更できない」という制限（[下記](#myshopifyドメインは1回だけ変更できる2026-12-27-訂正)）が client transfer store にも及ぶのではという懸念があったが、公式ドキュメントが対象であることを明記しているため問題ない。
+
+つまり、きれいなドメインが欲しい場合の手順は**作り直しではなく、作成後に1回だけの変更を使う**。作り直してもサフィックスが付くだけで変更枠は温存されない（温存はされるが、結局それを使わないとサフィックスが消えない）。
+
 ## myshopifyドメインは1回だけ変更できる（2026-12-26 訂正）
 
 **当初このファイルと検証ログに「作成後にドメインは変更できない」と書いていたが誤り。** Shopifyヘルプセンターの記述は次のとおり。
@@ -72,7 +99,7 @@ GraphQL Error (Code: 401): [TFA] Unauthorized Access. This store requires two-fa
 押さえておくべき点。
 
 - **変更できるのは1回だけ。** 使い切ると二度と変えられない
-- **Devストアは変更できない。** client transfer store が「dev store」扱いになるかは**未確認**。実際に管理画面の 設定 > ドメイン を開いて変更できるかどうかを確かめる必要がある
+- **Devストアは変更できない。** ただし **client transfer store は対象**であることが公式ドキュメントで確認できた（上記「サフィックスを外す唯一の手段は『1回だけの変更』」参照）
 - **元のドメインは恒久的な識別子として残る。** `rice-rakuraku-delivery-kvg4gdjj` は変更後も内部的に残り続ける
 
 2026-12-26時点で `patto-okome-delivery.myshopify.com` は未使用（HTTPで叩くと404。実在するストアは `/password` へ302を返す）。
